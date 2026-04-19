@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Masuk ke Akun Anda</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS for utility styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Identity Services Library -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .login-card {
+            background: white;
+            padding: 2.5rem;
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+            width: 100%;
+            max-width: 400px;
+            transition: transform 0.3s ease;
+        }
+
+        .login-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .input-group focus-within label {
+            color: #4f46e5;
+        }
+
+        #custom-message {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="login-card mx-4">
+        <div class="text-center mb-8">
+            <h1 class="text-2xl font-bold text-gray-800">Selamat Datang</h1>
+            <p class="text-gray-500 text-sm mt-2">Silakan masuk untuk melanjutkan</p>
+        </div>
+
+        <!-- Form Login Tradisional -->
+        <form id="loginForm" class="space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                <input type="email" required
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all"
+                    placeholder="nama@email.com">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Kata Sandi</label>
+                <input type="password" required
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all"
+                    placeholder="••••••••">
+            </div>
+            <button type="submit"
+                class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 rounded-lg transition-colors">
+                Masuk
+            </button>
+        </form>
+
+        <div class="relative my-6">
+            <div class="absolute inset-0 flex items-center">
+                <span class="w-full border-t border-gray-300"></span>
+            </div>
+            <div class="relative flex justify-center text-sm">
+                <span class="px-2 bg-white text-gray-500">Atau masuk dengan</span>
+            </div>
+        </div>
+
+        <!-- Tombol Google Login -->
+        <div class="flex justify-center">
+            <div id="g_id_onload" data-client_id="478356421903-hnhtc84us0dm0e47cgi0sa4ob1fpd3l3.apps.googleusercontent.com"
+                data-callback="handleCredentialResponse" data-auto_prompt="false">
+            </div>
+            <div class="g_id_signin" data-type="standard" data-size="large" data-theme="outline"
+                data-text="sign_in_with" data-shape="rectangular" data-logo_alignment="left">
+            </div>
+        </div>
+
+        <!-- Pesan Berhasil/Gagal -->
+        <div id="status-box" class="mt-6 p-3 rounded-lg text-sm text-center hidden"></div>
+
+        <p class="text-center text-gray-500 text-xs mt-8">
+            Belum punya akun? <a href="#" class="text-indigo-600 hover:underline">Daftar sekarang</a>
+        </p>
+    </div>
+
+    <script>
+    const BACKEND_URL = "http://localhost:8080";
+
+    async function handleCredentialResponse(response) {
+        const statusBox = document.getElementById("status-box");
+        statusBox.textContent = "⏳ Memverifikasi...";
+        statusBox.className = "mt-6 p-3 rounded-lg text-sm text-center bg-blue-100 text-blue-700 block";
+
+        try {
+            const res = await fetch(`${BACKEND_URL}/api/auth/google`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ id_token: response.credential }),
+            });
+
+            const data = await res.json();
+
+            if (res.ok) {
+                statusBox.innerHTML = `<b>✅ Login Berhasil</b><br>${data.name}<br>${data.email}`;
+                statusBox.className = "mt-6 p-3 rounded-lg text-sm text-center bg-green-100 text-green-700 block";
+            } else {
+                throw new Error(data.error || "Login gagal.");
+            }
+
+        } catch (err) {
+            statusBox.textContent = (err.message.includes("fetch") ? "Server tidak bisa diakses." : err.message);
+            statusBox.className = "mt-6 p-3 rounded-lg text-sm text-center bg-red-100 text-red-700 block";
+        }
+    }
+
+    // Form login manual (simulasi)
+    document.getElementById("loginForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        const statusBox = document.getElementById("status-box");
+        statusBox.textContent = "⏳ Mencoba masuk...";
+        statusBox.className = "mt-6 p-3 rounded-lg text-sm text-center bg-blue-100 text-blue-700 block";
+        setTimeout(() => {
+            statusBox.textContent = "Login manual berhasil! (Simulasi)";
+            statusBox.className = "mt-6 p-3 rounded-lg text-sm text-center bg-green-100 text-green-700 block";
+        }, 1500);
+    });
+
+    // Peringatan jika dibuka via file://
+    window.addEventListener("DOMContentLoaded", () => {
+        if (window.location.protocol === "file:") {
+            const statusBox = document.getElementById("status-box");
+            statusBox.textContent = "Butuh web server (http/https), bukan file://.";
+            statusBox.className = "mt-4 p-3 rounded-lg text-xs text-center bg-yellow-100 text-yellow-700 block";
+        }
+    });
+    </script>
+</body>
+
+</html>
